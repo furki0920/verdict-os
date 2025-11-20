@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>VERDICT_OS: ULTIMATE</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        body { background: #000; color: #ffb000; font-family: 'VT323', monospace; margin: 0; overflow: hidden; font-size: 22px; }
+        
+        /* EKRAN YAPISI */
+        .crt-frame {
+            height: 90vh; padding: 20px; display: flex; flex-direction: column;
+            background: radial-gradient(circle, #1a1000 0%, #000 90%);
+            border: 5px solid #442200; box-shadow: inset 0 0 50px #000;
+            position: relative; z-index: 1;
+        }
+        
+        /* MARQUEE HABER BANDI */
+        .news-ticker {
+            height: 5vh; background: #110500; color: #ff4400; border-top: 2px solid #442200;
+            display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: 20px;
+        }
+        .ticker-content { display: inline-block; padding-left: 100%; animation: ticker 20s linear infinite; }
+        @keyframes ticker { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+
+        /* ÜST BİLGİLER */
+        #header { display: flex; justify-content: space-between; border-bottom: 2px dashed #663300; margin-bottom: 10px; }
+        #case-title { font-size: 28px; color: #ff4400; font-weight: bold; }
+        #score-box { text-align: right; border: 1px solid #663300; padding: 5px 10px; background: #221100; }
+        #score-val { color: #00ff00; font-size: 28px; }
+
+        /* CHAT VE KANIT */
+        #chat-box { flex-grow: 1; overflow-y: auto; border: 1px solid #663300; background: #0a0500; padding: 10px; font-family: monospace;}
+        .msg-line { margin-bottom: 5px; border-bottom: 1px solid #221100; word-wrap: break-word; }
+        .role-tag { font-weight: bold; padding: 0 5px; margin-right: 5px; }
+        .role-SAVCI { color: #ffaaaa; background: #550000; }
+        .role-SANIK { color: #aaccff; background: #002255; }
+        .role-JÜRİ { color: #ccc; background: #333; }
+        
+        /* ÖZEL MESAJ STİLLERİ */
+        .style-shout { font-size: 30px; color: red; font-weight: bold; animation: shake 0.5s; }
+        .style-glitch { color: #0f0; text-shadow: 2px 0 red; }
+        .evidence-pre { font-size: 12px; line-height: 12px; color: #0ff; background: #001111; border: 1px solid #0ff; padding: 10px; width: fit-content;}
+        
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } 100% { transform: translate(0, 0); } }
+
+        /* YETENEK PANELİ */
+        #ability-panel { display: none; gap: 10px; margin-bottom: 10px; padding: 10px; background: #110800; border: 1px dashed #663300; }
+        .ability-btn { background: #442200; color: #ffb000; border: 1px solid #ffb000; cursor: pointer; font-family: inherit; padding: 5px 10px;}
+        .ability-btn:hover { background: #ffb000; color: #000; }
+        
+        /* OYLAMA VE INPUT */
+        #vote-panel { display: none; gap: 10px; padding: 10px; }
+        .vote-btn { flex-grow: 1; padding: 15px; font-size: 24px; font-weight: bold; cursor: pointer; border: 3px solid; font-family: inherit; text-transform: uppercase;}
+        .btn-kill { background: #330000; color: red; border-color: red; }
+        .btn-free { background: #001122; color: cyan; border-color: cyan; }
+
+        .input-area { display: flex; gap: 10px; }
+        #msg-input { flex-grow: 1; background: #000; color: #ffb000; border: 2px solid #663300; padding: 10px; font-size: 20px; font-family: inherit; }
+        #send-btn { background: #663300; color: #000; border: none; font-weight: bold; padding: 0 20px; cursor: pointer; font-family: inherit; }
+
+        /* BAŞLANGIÇ EKRANI (SES İÇİN) */
+        #start-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%; background: #000; z-index: 999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #start-btn { font-size: 40px; padding: 20px 50px; background: #ff4400; color: #000; border: none; cursor: pointer; font-family: inherit; font-weight: bold; animation: pulse 1s infinite;}
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* KARARTMA EFEKTİ */
+        #blackout { position: fixed; top:0; left:0; width:100%; height:100%; background: #000; z-index: 900; display: none; pointer-events: none;}
+
+        /* SON SÖZ MODU */
+        .last-words-active { border: 10px solid red !important; box-shadow: inset 0 0 100px red !important; }
+        #last-words-alert { display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 50px; color: red; text-shadow: 0 0 20px #000; background: rgba(0,0,0,0.8); padding: 20px; border: 5px solid red;}
+        
+        /* SONUÇ EKRANI */
+        #game-over { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.95); z-index: 950; display: none; flex-direction: column; align-items: center; justify-content: center;}
+        #verdict-display { font-size: 100px; font-weight: bold; border: 10px solid; padding: 20px; transform: rotate(-5deg); margin-bottom: 30px;}
+    </style>
+</head>
+<body>
+
+<audio id="bg-music" loop><source src="/static/bg.mp3"></audio>
+<audio id="s-click"><source src="/static/click.mp3"></audio>
+<audio id="s-stamp"><source src="/static/stamp.mp3"></audio>
+
+<div id="start-overlay">
+    <h1 style="color:#ffb000">VERDICT_OS v9.0</h1>
+    <button id="start-btn" onclick="startGame()">SİSTEMİ BAŞLAT</button>
+    <p style="color:#666; margin-top:20px;">(Sesli Deneyim İçin Tıklayın)</p>
+</div>
+
+<div id="blackout"></div>
+
+<div class="crt-frame" id="main-frame">
+    <div id="header">
+        <div>
+            <div id="case-title">BAĞLANTI BEKLENİYOR...</div>
+            <div id="public-info">---</div>
+            <div id="secret-goal" style="color: #00ffaa; display:none; margin-top:5px;"></div>
+        </div>
+        <div id="score-box">
+            KREDİ<br><span id="score-val">200</span>
+        </div>
+    </div>
+
+    <div id="ability-panel">
+        </div>
+
+    <div id="chat-box"></div>
+    <div id="last-words-alert">SON SÖZLERİNİ SÖYLE...</div>
+
+    <div id="vote-panel">
+        <button class="vote-btn btn-kill" onclick="vote('İDAM')">İDAM ET</button>
+        <button class="vote-btn btn-free" onclick="vote('BERAAT')">SERBEST BIRAK</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="msg-input" placeholder="MESAJ..." autocomplete="off">
+        <button id="send-btn" onclick="send()">YOL</button>
+    </div>
+</div>
+
+<div class="news-ticker">
+    <div class="ticker-content">
+        SON DAKİKA: 5. BÖLGEDE İSYAN ÇIKTI... OKSİJEN FİYATLARINA %20 ZAM YAPILDI... BUGÜN 40 KİŞİ İDAM EDİLDİ... SENTETİK ET STOKLARI TÜKENDİ... SOKAĞA ÇIKMA YASAĞI 20:00'A ÇEKİLDİ... MUTANT FARE İSTİLASI SÜRÜYOR...
+    </div>
+</div>
+
+<div id="game-over">
+    <div id="verdict-display">---</div>
+    <div id="result-details" style="color:#ccc; font-size:30px;"></div>
+    <div style="margin-top:50px; color:#666; animation:blink 1s infinite;">YENİ DOSYA YÜKLENİYOR...</div>
+</div>
+
+<script>
+    var socket = io();
+    var myRole = "";
+    var isLastWords = false;
+
+    function startGame() {
+        $('#start-overlay').fadeOut();
+        document.getElementById('bg-music').volume = 0.3;
+        document.getElementById('bg-music').play();
+    }
+
+    function play(id) { document.getElementById(id).currentTime=0; document.getElementById(id).play().catch(e=>{}); }
+
+    socket.on('assign_role', function(data) {
+        $('#game-over').hide();
+        $('#chat-box').empty();
+        $('#ability-panel').empty().hide();
+        $('#secret-goal').hide();
+        $('#main-frame').removeClass('last-words-active');
+        $('#last-words-alert').hide();
+        isLastWords = false;
+
+        myRole = data.role;
+        $('#case-title').text(data.case_title);
+        $('#public-info').text(data.public_info);
+        
+        if(data.personal_goal) {
+            $('#secret-goal').text(data.personal_goal).show();
+        }
+
+        // YETENEK BUTONLARI
+        if(myRole === 'SAVCI') {
+            $('#ability-panel').css('display', 'flex');
+            $('#ability-panel').append(`<button class="ability-btn" onclick="useAbility('BASKI')">BAĞIR (100 KREDİ)</button>`);
+            $('#ability-panel').append(`<button class="ability-btn" onclick="useAbility('KANIT')">KANIT SUN</button>`);
+        }
+        if(myRole === 'SANIK') {
+            $('#ability-panel').css('display', 'flex');
+            $('#ability-panel').append(`<button class="ability-btn" onclick="useAbility('KARARTMA')">KARARTMA (100 KREDİ)</button>`);
+        }
+
+        if(myRole === 'JÜRİ') $('#vote-panel').css('display', 'flex');
+        else $('#vote-panel').hide();
+        
+        addSysMsg(`SİSTEM: ROLÜNÜZ -> ${myRole}`);
+    });
+
+    // MESAJ ALMA
+    socket.on('message', function(data) {
+        play('s-click');
+        var cls = "role-" + data.role;
+        var style = "";
+        if(data.style === 'shout') style = "style-shout";
+        if(data.style === 'glitch') style = "style-glitch";
+
+        $('#chat-box').append(`<div class="msg-line ${style}"><span class="role-tag ${cls}">${data.role}</span> ${data.msg}</div>`);
+        scrollChat();
+    });
+
+    // KANIT GÖSTERME
+    socket.on('show_evidence', function(data) {
+        play('s-click');
+        $('#chat-box').append(`<div class="msg-line"><pre class="evidence-pre">${data.art}</pre></div>`);
+        scrollChat();
+    });
+
+    // SON SÖZLER
+    socket.on('start_last_words', function() {
+        isLastWords = true;
+        $('#vote-panel').hide();
+        $('#ability-panel').hide();
+        $('#main-frame').addClass('last-words-active');
+        
+        if(myRole === 'SANIK') {
+            $('#last-words-alert').text("SON SÖZLERİNİ YAZ (10sn)").show();
+            $('#msg-input').focus();
+        } else {
+            $('#last-words-alert').text("SANIK İDAM EDİLİYOR...").show();
+            $('#msg-input').prop('disabled', true);
+        }
+    });
+
+    socket.on('last_words_display', function(data) {
+        $('#chat-box').append(`<div class="msg-line" style="color:red; font-size:30px; text-align:center; border:2px solid red; padding:10px;">${data.msg}</div>`);
+        scrollChat();
+    });
+
+    // KAOS EFEKTLERİ
+    socket.on('chaos_effect', function(data) {
+        if(data.type === 'blackout') {
+            $('#blackout').show();
+            setTimeout(() => $('#blackout').hide(), 3000); // 3 sn karanlık
+        }
+    });
+
+    // PUAN GÜNCELLEME
+    socket.on('update_score', function(data) {
+        $('#score-val').text(data.score);
+        if(data.earned > 0) addSysMsg(`>> KAZANILAN KREDİ: +${data.earned}`);
+        if(data.earned < 0) addSysMsg(`>> HARCANAN KREDİ: ${data.earned}`);
+    });
+
+    // OYUN SONU
+    socket.on('game_over', function(data) {
+        play('s-stamp');
+        $('#msg-input').prop('disabled', false);
+        $('#game-over').css('display', 'flex');
+        var v = $('#verdict-display');
+        v.text(data.verdict);
+        
+        if(data.verdict.includes("İDAM")) v.css({color:'red', borderColor:'red'});
+        else v.css({color:'cyan', borderColor:'cyan'});
+
+        $('#result-details').text(`İDAM: ${data.details.İDAM} - BERAAT: ${data.details.BERAAT}`);
+    });
+
+    // FONKSİYONLAR
+    function send() {
+        var t = $('#msg-input').val();
+        if(t.trim()) {
+            if(isLastWords && myRole !== 'SANIK') return;
+            socket.send(t);
+            $('#msg-input').val('');
+        }
+    }
+    function useAbility(type) {
+        var txt = type === 'BASKI' ? prompt("BÜYÜK HARFLE NE YAZMAK İSTİYORSUN?") : "";
+        if(type === 'BASKI' && !txt) return;
+        socket.emit('use_ability', {type: type, content: txt});
+    }
+    function vote(v) {
+        if(confirm("KARARINDAN EMİN MİSİN?")) {
+            socket.emit('cast_vote', v);
+            $('#vote-panel').hide();
+        }
+    }
+    function addSysMsg(txt) { $('#chat-box').append(`<div class="msg-line" style="color:#666; font-style:italic;">${txt}</div>`); scrollChat(); }
+    function scrollChat() { var d = document.getElementById("chat-box"); d.scrollTop = d.scrollHeight; }
+    
+    $('#msg-input').keypress(e => { if(e.which==13) send(); });
+
+</script>
+</body>
+</html>
